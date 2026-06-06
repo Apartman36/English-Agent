@@ -1,5 +1,6 @@
 """Text processing utilities for English Agent."""
 
+import hashlib
 import re
 from datetime import datetime
 
@@ -79,10 +80,8 @@ def generate_word_id(en_word: str, ru_translation: str) -> str:
     Returns:
         Unique ID in format "{en_word}_{hash_prefix}".
     """
-    # Create a simple hash from combined text
     combined = f"{en_word}+{ru_translation}"
-    hash_value = hash(combined) & 0xFFFFFFFF  # 32-bit hash
-    hash_prefix = f"{hash_value:x}"[:3]  # First 3 hex chars
+    hash_prefix = hashlib.sha1(combined.encode("utf-8")).hexdigest()[:8]
     
     # Clean the english word for use in ID
     clean_en = re.sub(r"[^a-z0-9]", "_", en_word.lower())

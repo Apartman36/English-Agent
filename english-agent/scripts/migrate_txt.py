@@ -3,10 +3,14 @@
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from utils.text import parse_word_line, generate_word_id, get_timestamp_iso
+from utils.text import parse_word_line, generate_word_id, get_timestamp_iso, get_today_iso
 from core.vocabulary import VocabularyManager
 
 
@@ -79,15 +83,24 @@ def migrate_txt_files(raw_folder: Path, vocab_file: Path) -> int:
             skipped_count += 1
             continue
         
-        vocab_mgr.add_word(
-            en=en,
-            ru=ru,
-            status="new",
-            hard_direction="ru_to_en",  # Default to RU→EN as harder direction
-            source=source,
-            difficulty=1,
+        vocab_mgr.words.append(
+            {
+                "id": word_id,
+                "en": en,
+                "ru": ru,
+                "status": "new",
+                "hard_direction": "ru_to_en",
+                "next_review": get_today_iso(),
+                "difficulty": 1,
+                "source": source,
+                "added_at": get_timestamp_iso(),
+            }
         )
+        existing_ids.add(word_id)
         added_count += 1
+
+    if added_count:
+        vocab_mgr._save()
     
     print(f"\n📊 Migration complete:")
     print(f"   Added: {added_count} words")
